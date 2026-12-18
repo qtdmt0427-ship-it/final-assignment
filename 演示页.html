@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClassFlow v1.1 优化成果演示 · 2503408058 赵奕佳</title>
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --ink:#172033; --muted:#5c6780;
+    --line:#e3e8f2; --brand:#3b5bdb; --brand2:#5c7cfa; --brand-soft:#eef3ff;
+    --ok:#12805c; --ok-soft:#e7f7f0; --warn:#b45309; --warn-soft:#fff6e5;
+    --bad:#c92a2a; --bad-soft:#fdecec; --code:#f1f4f9;
+    --radius:14px; --shadow:0 8px 28px rgba(23,32,51,.07);
+    font-size:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    line-height:1.65;}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 60px}
+  /* 顶栏 */
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .topbar-in{max-width:1120px;margin:0 auto;padding:10px 20px;display:flex;
+    align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+  .brand-dot{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#3b5bdb,#5c7cfa);
+    display:grid;place-items:center;color:#fff;font-size:14px;font-weight:800}
+  .nav{display:flex;gap:6px;flex-wrap:wrap}
+  .nav a{color:var(--muted);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:8px}
+  .nav a:hover{background:var(--brand-soft);color:var(--brand)}
+  /* 头部 */
+  .hero{margin:26px 0 22px;padding:30px 32px;border-radius:20px;color:#fff;
+    background:linear-gradient(135deg,#2b3f9e 0%,#3b5bdb 45%,#5c7cfa 100%);
+    box-shadow:0 16px 40px rgba(59,91,219,.25);position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;
+    border-radius:50%;background:rgba(255,255,255,.10)}
+  .hero::before{content:"";position:absolute;right:60px;bottom:-90px;width:180px;height:180px;
+    border-radius:50%;background:rgba(255,255,255,.07)}
+  .hero h1{margin:0 0 6px;font-size:27px;letter-spacing:.3px}
+  .hero .sub{opacity:.9;font-size:15px;margin-bottom:18px}
+  .hero .meta{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:1}
+  .pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+    padding:5px 12px;border-radius:999px;font-size:13px;white-space:nowrap}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin:18px 0 8px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px 18px;box-shadow:var(--shadow)}
+  .kpi b{display:block;font-size:25px;letter-spacing:.3px;color:var(--brand)}
+  .kpi span{font-size:13px;color:var(--muted)}
+  /* 区块 */
+  section{margin-top:34px;scroll-margin-top:70px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin:0 0 14px}
+  .sec-head h2{margin:0;font-size:20px}
+  .sec-head .hint{color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;box-shadow:var(--shadow)}
+  /* 演示 tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{border:1px solid var(--line);background:#fff;color:var(--muted);padding:8px 14px;
+    border-radius:10px;font-size:14px;cursor:pointer;font-weight:600;transition:.15s}
+  .tab:hover{border-color:#b9c7f5;color:var(--brand)}
+  .tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .pane{display:none}
+  .pane.on{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .pane h3{margin:2px 0 4px;font-size:17px}
+  .pane .desc{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:10px;
+    padding:12px;font-family:Consolas,"Courier New",monospace;font-size:13px;line-height:1.55;
+    background:#fbfcfe;resize:vertical;outline:none}
+  textarea:focus,input:focus{border-color:var(--brand2);box-shadow:0 0 0 3px rgba(92,124,250,.18)}
+  input[type=text],input[type=password]{border:1px solid var(--line);border-radius:10px;
+    padding:9px 12px;font-size:14px;outline:none;background:#fff;min-width:230px}
+  .btn{border:0;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;
+    cursor:pointer;background:var(--brand);color:#fff;transition:.15s}
+  .btn:hover{background:#2f4bc0}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid #c5d2fa}
+  .btn.ghost:hover{background:var(--brand-soft)}
+  .btn.sm{padding:6px 12px;font-size:13px}
+  .out{margin-top:14px}
+  .muted{color:var(--muted);font-size:13px}
+  .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+  .b-ok{background:var(--ok-soft);color:var(--ok)}
+  .b-warn{background:var(--warn-soft);color:var(--warn)}
+  .b-bad{background:var(--bad-soft);color:var(--bad)}
+  .b-info{background:var(--brand-soft);color:var(--brand)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .chip{padding:6px 12px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid transparent}
+  .chip.ok{background:var(--ok-soft);color:var(--ok)}
+  .chip.bad{background:var(--bad-soft);color:var(--bad)}
+  .chip.warn{background:var(--warn-soft);color:var(--warn)}
+  .chip.info{background:var(--brand-soft);color:var(--brand)}
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f7f9fd;color:var(--muted);font-weight:600;font-size:12.5px}
+  tr.skip td{background:#fff7f7}
+  tr.warn td{background:#fffaf0}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+  .tbl-wrap table{border-collapse:separate;border-spacing:0}
+  .tbl-wrap th,.tbl-wrap td{border-bottom:1px solid var(--line)}
+  .tbl-wrap tr:last-child td{border-bottom:0}
+  ul.issues{margin:10px 0 0;padding-left:20px;font-size:13.5px}
+  ul.issues li{margin:4px 0}
+  .reason{color:var(--bad);font-weight:600}
+  .warn-text{color:var(--warn)}
+  /* 统计条 */
+  .stats-grid{display:grid;gap:10px;margin-top:12px}
+  .bar-row{display:grid;grid-template-columns:34px 1fr 120px;gap:10px;align-items:center;font-size:14px}
+  .bar-track{height:20px;border-radius:8px;background:#eef2f9;overflow:hidden}
+  .bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#4c6ef5,#748ffc);
+    transition:width .35s ease}
+  .bar-row.correct .bar-fill{background:linear-gradient(90deg,#12805c,#2f9e7a)}
+  .bar-row .val{font-size:13px;color:var(--muted);text-align:right}
+  .empty-box{border:1px dashed #c9d2e5;border-radius:12px;padding:24px;text-align:center;
+    color:var(--muted);background:#fafbfe;margin-top:12px}
+  pre.code{background:#0f172a;color:#e2e8f0;border-radius:12px;padding:14px 16px;
+    overflow:auto;font-size:12.5px;line-height:1.55;font-family:Consolas,"Courier New",monospace;
+    margin:12px 0 0;max-height:320px}
+  pre.code .hl{color:#fbbf24}
+  /* 测试 */
+  .test-summary{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .big-ok{font-size:22px;font-weight:800;color:var(--ok)}
+  .test-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+  details.test-group{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
+  details.test-group summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none;
+    display:flex;justify-content:space-between;align-items:center;gap:8px}
+  details.test-group summary::-webkit-details-marker{display:none}
+  details.test-group summary .g-count{color:var(--ok);font-weight:700;font-size:13px}
+  details.test-group ul{margin:10px 0 0;padding:0;list-style:none;font-size:13px}
+  details.test-group li{padding:4px 0;border-top:1px dashed var(--line);color:#38425a;
+    display:flex;gap:8px}
+  details.test-group li:first-child{border-top:0}
+  .tc{color:var(--brand);font-weight:700;font-family:Consolas,monospace;flex:0 0 auto}
+  /* 交付物 */
+  .deliv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .deliv{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fff}
+  .deliv .d-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .deliv .d-id{font-weight:800;color:var(--brand);font-size:13px}
+  .deliv h4{margin:0 0 4px;font-size:14.5px}
+  .deliv .d-file{font-family:Consolas,monospace;font-size:12px;color:#4b556b;
+    background:var(--code);padding:2px 7px;border-radius:6px;display:inline-block;margin:4px 0}
+  .deliv p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+  /* 演示指引 */
+  .steps{counter-reset:s;display:grid;gap:10px}
+  .step{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+  .step::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;
+    background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+  .step b{display:block;font-size:14.5px}
+  .step span{color:var(--muted);font-size:13px}
+  .note{border-left:3px solid var(--brand2);background:var(--brand-soft);border-radius:0 10px 10px 0;
+    padding:10px 14px;font-size:13px;color:#33406b;margin-top:14px}
+  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  @media (max-width:640px){
+    .hero{padding:22px 20px}
+    .hero h1{font-size:22px}
+    .bar-row{grid-template-columns:28px 1fr 92px}
+    .nav a{padding:5px 8px;font-size:13px}
+    .card{padding:16px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="brand-dot">CF</span> ClassFlow v1.1 成果演示</div>
+    <nav class="nav">
+      <a href="#demo">五项改进演示</a>
+      <a href="#tests">测试结果</a>
+      <a href="#deliver">交付物</a>
+      <a href="#guide">现场演示指引</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>面向真实课堂的 ClassFlow 系统优化与完善</h1>
+    <div class="sub">《信息系统分析与设计》期末上机设计 · 开放成果考核</div>
+    <div class="meta">
+      <span class="pill">学号 2503408058</span>
+      <span class="pill">姓名 赵奕佳</span>
+      <span class="pill">方案：A1 名单校验 + A2 互动可靠 + A3 身份去明文 + A4 统计增强 + A5 过程数据入仓</span>
+      <span class="pill">分支：v1.1（基于 v1.0 基线增量改造）</span>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><b>5 项</b><span>功能改进全部落地（A1–A5）</span></div>
+    <div class="kpi"><b>32 / 32</b><span>自动化测试通过，0 失败</span></div>
+    <div class="kpi"><b>D1–D8</b><span>全生命周期交付物齐全（含 D5 汇总索引）</span></div>
+    <div class="kpi"><b>9 份</b><span>D8 AI 交互原始记录附件</span></div>
+  </div>
+
+  <!-- 现场演示 -->
+  <section id="demo">
+    <div class="sec-head">
+      <h2>一、五项改进 · 现场可点演示</h2>
+      <span class="hint">以下交互逻辑内联自 05-实施成果/classflow-core.js 与 classflow-archive.js，离线可用</span>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-tab="a1">A1 名单导入健壮性</button>
+      <button class="tab" data-tab="a2">A2 云端互动可靠性</button>
+      <button class="tab" data-tab="a3">A3 教师身份改进</button>
+      <button class="tab" data-tab="a4">A4 答题统计增强</button>
+      <button class="tab" data-tab="a5">A5 过程化数据入仓</button>
+    </div>
+
+    <div class="card">
+
+      <!-- A1 -->
+      <div class="pane on" id="pane-a1">
+        <h3>A1 · 名单导入健壮性</h3>
+        <p class="desc">检测重复学号、非法学号（8–12 位数字）并给出行号；专业为空填「未填写」并提示；导入后汇总「成功 N 行 / 跳过 M 行」。可修改文本后重新校验。</p>
+        <textarea id="a1Input" aria-label="名单文本">序号,学号,姓名,专业,状态,备注
+1,2026123456,张三,信息资源管理,正常,
+2,2026123456,李四,图书馆学,正常,重复学号示例
+3,abc123,王五,档案学,正常,非法学号示例
+4,2026123459,赵六,,请假,病假
+5,2026123460,钱七,档案学,迟到,地铁延误</textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="a1Run">校验并导入</button>
+          <button class="btn ghost" id="a1Reset">恢复示例数据</button>
+          <span class="muted">数据行号不含表头，与预览表格一致</span>
+        </div>
+        <div class="out" id="a1Out"></div>
+      </div>
+
+      <!-- A2 -->
+      <div class="pane" id="pane-a2">
+        <h3>A2 · 云端互动可靠性</h3>
+        <p class="desc">① 按已见 id 集合去重，重复消息不重复上屏；② 连续失败达阈值（3 次）触发降级提示并停止定时器；③ 窗口重新可见时补拉一次；④ 轮询前先 stop 旧定时器，避免叠加。</p>
+        <div class="row">
+          <button class="btn" id="a2Dedupe">模拟 3 轮轮询（含重复消息）</button>
+          <button class="btn ghost" id="a2Fail">模拟网络连续失败</button>
+        </div>
+        <div class="out" id="a2Out"></div>
+      </div>
+
+      <!-- A3 -->
+      <div class="pane" id="pane-a3">
+        <h3>A3 · 教师身份改进（去明文口令）</h3>
+        <p class="desc">v1.0 在 classflow-cloud.js 中以明文口令做字符串比对。v1.1 改为：源码只保留口令的 SHA-256 摘要常量，输入口令后先哈希再比对摘要；校验函数返回布尔值，不打印、不存储凭据。</p>
+        <div class="row">
+          <input type="password" id="a3Input" placeholder="输入教师口令" autocomplete="off" aria-label="教师口令">
+          <button class="btn" id="a3Run">校验身份</button>
+          <button class="btn ghost" id="a3Fill">填入演示口令</button>
+          <button class="btn ghost" id="a3Wrong">故意输错</button>
+        </div>
+        <div class="out" id="a3Out"></div>
+        <div class="note">安全边界：本地摘要校验只提高门槛、避免源码存明文；真正防伪造仍需服务端鉴权或一次性课堂码（已在 D4 安全设计说明残余风险）。演示口令仅用于本地演示环境，不是线上有效凭据。</div>
+      </div>
+
+      <!-- A4 -->
+      <div class="pane" id="pane-a4">
+        <h3>A4 · 答题统计增强</h3>
+        <p class="desc">每题统计各选项人数与占比、正确率；支持导出 CSV（带 BOM，Excel 中文不乱码）；无作答时显示空状态而非报错。</p>
+        <div class="row">
+          <button class="btn" id="a4Run">统计示例答卷</button>
+          <button class="btn ghost" id="a4Empty">查看无作答空状态</button>
+          <button class="btn ghost" id="a4Csv">导出 CSV</button>
+        </div>
+        <div class="out" id="a4Out"></div>
+      </div>
+
+      <!-- A5 -->
+      <div class="pane" id="pane-a5">
+        <h3>A5 · 过程化课堂数据入仓（开放选题 · 方向 1）</h3>
+        <p class="desc">把名单 / 考勤 / 弹幕 / 题目 / 答卷 / 统计以可阅读、可版本化的 JSON 文本归档到仓库 <code>data/classroom/&lt;日期&gt;/&lt;类型&gt;-&lt;时间戳&gt;.json</code>；学号自动脱敏为「保留前 4 后 4」，不含 PAT、云端密钥或完整学号。</p>
+        <div class="row">
+          <button class="btn" id="a5Run">生成一条归档样本</button>
+          <button class="btn ghost" id="a5Clear">清空</button>
+        </div>
+        <div class="out" id="a5Out"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 测试结果 -->
+  <section id="tests">
+    <div class="sec-head">
+      <h2>二、自动化测试结果（真实运行输出）</h2>
+      <span class="hint">来源：tests/run-tests.js → tests/last-run.txt</span>
+    </div>
+    <div class="card">
+      <div class="test-summary">
+        <span class="big-ok">32 通过 / 0 失败</span>
+        <span class="badge b-ok">Syntax PASS ×4</span>
+        <span class="badge b-ok">A1 ×5</span>
+        <span class="badge b-ok">A2 ×4</span>
+        <span class="badge b-ok">A3 ×4</span>
+        <span class="badge b-ok">A4 ×5</span>
+        <span class="badge b-ok">A5 ×4</span>
+        <span class="badge b-ok">回归 R ×6</span>
+      </div>
+      <p class="muted" style="margin:0 0 12px">运行命令：<code>node tests/run-tests.js</code>　运行时间：2026-12-11T11:37:27Z　Node：v22.22.2</p>
+      <div class="test-grid" id="testGrid"></div>
+    </div>
+  </section>
+
+  <!-- 交付物 -->
+  <section id="deliver">
+    <div class="sec-head">
+      <h2>三、交付物清单（D1–D8）</h2>
+      <span class="hint">全部位于仓库根目录，编号与任务书一一对应</span>
+    </div>
+    <div class="deliv-grid">
+      <div class="deliv">
+        <div class="d-top"><span class="d-id">D1</span><span class="badge b-info">Week 14</span></div>
+        <h4>规划与可行性报告</h4>
+        <span class="d-file">01-规划与可行性.md</span>
+        <p>痛点清单（现象/影响/证据）、MoSCoW 范围、四维可行性、风险与里程碑</p>
+      </div>
+      <div class="deliv">
+        <div class="d-top"><span class="d-id">D2</span><span class="badge b-info">Week 14</span></div>
+        <h4>需求分析说明书</h4>
+        <span class="d-file">02-需求分析.md</span>
+        <p>用例模型（≥8 用例）、6 条用户故事、功能/非功能需求、需求追踪矩阵</p>
+      </div>
+      <div class="deliv">
+        <div class="d-top"><span class="d-id">D3</span><span class="badge b-info">Week 14</span></div>
+        <h4>总体设计说明书</h4>
+        <span class="d-file">03-总体设计.md</span>
+        <p>体系架构与信任边界、五子系统模块结构、技术选型论证、接口清单</p>
+      </div>
+      <div class="deliv">
+        <div class="d-top"><span class="d-id">D4</span><span class="badge b-info">Week 15</span></div>
+        <h4>详细设计说明书</h4>
+        <span class="d-file">04-详细设计.md</span>
+        <p>ER 图与新增表 DDL、入仓文件规范、两张时序图、状态图、安全与公平性设计</p>
+      </div>
+      <div class="deliv">
+        <div class="d-top"><span class="d-id">D5</span><span class="badge b-info">Week 15</span></div>
+        <h4>成果物与变更说明</h4>
+        <span class="d-file">05-实施成果/ · CHANGELOG.md · 05-实施成果.md</span>
+        <p>4 个源码文件（classflow.js / core / cloud / archive）与实施汇总索引</p>
+      </div>
+      <div class="deliv">
+        <div class="d-top"><span class="d-id">D6</span><span class="badge b-info">Week 16</span></div>
+        <h4>测试报告</h4>
+        <span class="d-file">06-测试报告.md</span>
+        <p>≥12 条用例覆盖五类、执行记录、缺陷报告、回归测试</p>
+      </div>
+      <div class="deliv">
+        <div class="d-top"><span class="d-id">D7</span><span class="badge b-info">Week 16</span></div>
+        <h4>部署交付手册</h4>
+        <span class="d-file">07-部署交付.md</span>
+        <p>交付流程与 Issue 提交模板、回滚方案、SLO 监控、项目时间日志</p>
+      </div>
+      <div class="deliv">
+        <div class="d-top"><span class="d-id">D8</span><span class="badge b-warn">全程</span></div>
+        <h4>AI 交互过程证明</h4>
+        <span class="d-file">08-AI交互过程证明.md + 9 份附件</span>
+        <p>工具/时间、A-01～A-09 原文与回复要点、人机分工、采纳/修改/弃用、核验记录</p>
+      </div>
+    </div>
+    <div class="note">支撑材料：<code>tests/</code>（自动化测试脚本与输出）、<code>data/classroom/</code>（脱敏归档样本）、<code>reference/v1.0/</code>（原始代码基线）。</div>
+  </section>
+
+  <!-- 演示指引 -->
+  <section id="guide">
+    <div class="sec-head">
+      <h2>四、现场演示指引（照着做）</h2>
+      <span class="hint">约 5–8 分钟</span>
+    </div>
+    <div class="card">
+      <div class="steps">
+        <div class="step"><div><b>打开本页</b><span>本地双击 <code>演示页.html</code> 即可，无需联网、无需服务器。</span></div></div>
+        <div class="step"><div><b>逐项点击「五项改进」的演示按钮</b><span>A1 看重复/非法学号行号与汇总；A2 看去重与失败降级；A3 看摘要比对；A4 看占比/正确率/CSV/空状态；A5 看脱敏与仓库路径。</span></div></div>
+        <div class="step"><div><b>展示测试结果</b><span>展开下方测试分组，或终端运行 <code>node tests/run-tests.js</code>，展示 32 通过 / 0 失败。</span></div></div>
+        <div class="step"><div><b>展示 GitHub 仓库与 D8</b><span>仓库首页展示提交记录 → 打开 <code>08-AI交互过程证明.md</code> 与附件目录 → 简述人机分工与核验记录。</span></div></div>
+        <div class="step"><div><b>填写现场验证记录并提交 Issue</b><span>在 <code>07-部署交付.md</code> §1.6 填写演示时间/地点/验证人/结果，然后按 §1.5 模板提 Issue。</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>ClassFlow v1.1 · 2503408058 赵奕佳 · 演示页内联核心逻辑副本，正式实现见 05-实施成果/</span>
+    <span>离线可用 · 无外部依赖</span>
+  </footer>
+</div>
+
+<script>
+/* ============ 内联核心逻辑（与 05-实施成果/classflow-core.js 一致） ============ */
+var core = (function () {
+  "use strict";
+  var STATUS = ["正常", "请假", "缺勤", "迟到", "早退", "其他"];
+  var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  function trim(v) { return String(v == null ? "" : v).trim(); }
+  function isValidSid(sid) { return /^\d{8,12}$/.test(trim(sid)); }
+  function maskSid(sid) {
+    var s = trim(sid);
+    if (!s) return "";
+    if (!isValidSid(s)) return s.length <= 4 ? "***" : s.slice(0, 2) + "***" + s.slice(-2);
+    if (s.length <= 8) return s.slice(0, 3) + "****" + s.slice(-3);
+    return s.slice(0, 4) + "****" + s.slice(-4);
+  }
+  function validateRoster(rows, mapping, existingSids) {
+    var seen = {}, src = existingSids || {};
+    if (Array.isArray(src)) src.forEach(function (s) { seen[trim(s)] = true; });
+    else Object.keys(src).forEach(function (k) { seen[trim(k)] = true; });
+    var accepted = [], skipped = [], warnings = [];
+    (rows || []).forEach(function (row, i) {
+      var lineNo = i + 1;
+      var sid = mapping.学号 !== undefined ? trim(row[mapping.学号]) : "";
+      var name = mapping.姓名 !== undefined ? trim(row[mapping.姓名]) : "";
+      var rawMajor = mapping.专业 !== undefined ? trim(row[mapping.专业]) : "";
+      var rawStatus = mapping.状态 !== undefined ? trim(row[mapping.状态]) : "";
+      var remark = mapping.备注 !== undefined ? trim(row[mapping.备注]) : "";
+      var seq = mapping.序号 !== undefined ? trim(row[mapping.序号]) : "";
+      var fatal = [];
+      if (!sid && !name) { skipped.push({ rowIndex: lineNo, sid: sid, name: name, reasons: ["学号与姓名均为空"] }); return; }
+      if (sid && !isValidSid(sid)) fatal.push("学号格式非法：应为 8–12 位数字，实际为「" + sid + "」");
+      else if (sid && seen[sid]) fatal.push("学号重复：" + sid + "（第 " + lineNo + " 行与已有记录冲突）");
+      if (fatal.length) { skipped.push({ rowIndex: lineNo, sid: sid, name: name, reasons: fatal }); return; }
+      if (!sid) warnings.push({ rowIndex: lineNo, sid: sid, message: "学号缺失，将分配占位号" });
+      if (!rawMajor) warnings.push({ rowIndex: lineNo, sid: sid, message: "专业为空，已填「未填写」" });
+      if (sid) seen[sid] = true;
+      accepted.push({
+        rowIndex: lineNo, 序号: seq, 学号: sid || ("—" + (accepted.length + 1)), 姓名: name || "（未填）",
+        专业: rawMajor || "未填写", 状态: STATUS.indexOf(rawStatus) > -1 ? rawStatus : "正常", 备注: remark
+      });
+    });
+    return {
+      accepted: accepted, skipped: skipped, warnings: warnings,
+      summary: { total: (rows || []).length, success: accepted.length, skipped: skipped.length, warned: warnings.length }
+    };
+  }
+  function dedupeMessages(rows, seenSet, idKey) {
+    var key = idKey || "id", out = [];
+    (rows || []).forEach(function (r) {
+      var id = r && r[key];
+      if (id == null) return;
+      if (seenSet.has(id)) return;
+      seenSet.add(id); out.push(r);
+    });
+    return out;
+  }
+  function computeStats(answers, answerIndex, optionCount) {
+    var n = optionCount || 4, counts = [], total = 0;
+    for (var i = 0; i < n; i++) counts.push(0);
+    (answers || []).forEach(function (a) {
+      var c = parseInt(a && a.choice, 10);
+      if (c >= 0 && c < n) { counts[c]++; total++; }
+    });
+    var validAnswer = answerIndex >= 0 && answerIndex < n;
+    var correct = validAnswer ? counts[answerIndex] : 0;
+    return {
+      counts: counts,
+      percentages: counts.map(function (c) { return total ? Math.round(c * 1000 / total) / 10 : 0; }),
+      total: total, correct: correct,
+      correctRate: total && validAnswer ? Math.round(correct * 1000 / total) / 10 : 0,
+      hasAnswer: !!validAnswer, empty: total === 0
+    };
+  }
+  function statsToCsv(stats, questionId, stem) {
+    var q = String(questionId == null ? "" : questionId);
+    var title = String(stem == null ? "" : stem).replace(/"/g, '""');
+    var lines = ["题目ID,题干,选项,作答人数,占比(%)"];
+    stats.counts.forEach(function (c, i) {
+      lines.push([q, '"' + title + '"', LETTERS[i], c, stats.percentages[i]].join(","));
+    });
+    lines.push([q, '"' + title + '"', "正确率(%)", stats.correctRate, ""].join(","));
+    lines.push([q, '"' + title + '"', "总作答数", stats.total, ""].join(","));
+    return "\uFEFF" + lines.join("\r\n");
+  }
+  /* 标准 SHA-256 实现（UTF-8 输入，演示页独立可用，无外部依赖） */
+  function sha256(str) {
+    str = String(str == null ? "" : str);
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    var K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var bytes = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) bytes.push(c);
+      else if (c < 0x800) { bytes.push(0xc0 | (c >> 6), 0x80 | (c & 63)); }
+      else { bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63)); }
+    }
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    var hi = Math.floor(bitLen / 4294967296), lo = bitLen >>> 0;
+    bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255);
+    bytes.push((lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+    for (var off = 0; off < bytes.length; off += 64) {
+      var w = [];
+      for (var t = 0; t < 16; t++) {
+        w[t] = (bytes[off + t * 4] << 24) | (bytes[off + t * 4 + 1] << 16) | (bytes[off + t * 4 + 2] << 8) | bytes[off + t * 4 + 3];
+      }
+      for (var t = 16; t < 64; t++) {
+        var s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+        var s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (var t = 0; t < 64; t++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[t] + w[t]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ("00000000" + (x >>> 0).toString(16)).slice(-8); }).join("");
+  }
+  return {
+    STATUS: STATUS, trim: trim, isValidSid: isValidSid, maskSid: maskSid,
+    validateRoster: validateRoster, dedupeMessages: dedupeMessages,
+    computeStats: computeStats, statsToCsv: statsToCsv, sha256: sha256
+  };
+})();
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+/* ============ Tabs ============ */
+(function () {
+  var tabs = document.querySelectorAll(".tab");
+  Array.prototype.forEach.call(tabs, function (t) {
+    t.addEventListener("click", function () {
+      Array.prototype.forEach.call(tabs, function (x) { x.classList.remove("on"); });
+      t.classList.add("on");
+      Array.prototype.forEach.call(document.querySelectorAll(".pane"), function (p) { p.classList.remove("on"); });
+      var pane = $("pane-" + t.getAttribute("data-tab"));
+      if (pane) pane.classList.add("on");
+    });
+  });
+})();
+
+/* ============ A1 ============ */
+(function () {
+  var SAMPLE = "序号,学号,姓名,专业,状态,备注\n" +
+    "1,2026123456,张三,信息资源管理,正常,\n" +
+    "2,2026123456,李四,图书馆学,正常,重复学号示例\n" +
+    "3,abc123,王五,档案学,正常,非法学号示例\n" +
+    "4,2026123459,赵六,,请假,病假\n" +
+    "5,2026123460,钱七,档案学,迟到,地铁延误";
+  function parse(text) {
+    var lines = text.replace(/\r/g, "").split("\n").filter(function (l) { return l.length > 0; });
+    if (!lines.length) return { header: [], rows: [] };
+    var header = lines[0].split(",").map(function (s) { return s.trim(); });
+    var rows = lines.slice(1).map(function (l) { return l.split(","); });
+    return { header: header, rows: rows };
+  }
+  function mappingOf(header) {
+    var map = {};
+    ["序号", "学号", "姓名", "专业", "状态", "备注"].forEach(function (k) {
+      var idx = header.indexOf(k);
+      if (idx > -1) map[k] = idx;
+    });
+    return map;
+  }
+  function run() {
+    var parsed = parse($("a1Input").value);
+    var mapping = mappingOf(parsed.header);
+    var res = core.validateRoster(parsed.rows, mapping, []);
+    var skippedMap = {};
+    res.skipped.forEach(function (s) { skippedMap[s.rowIndex] = s; });
+    var warnMap = {};
+    res.warnings.forEach(function (w) { if (!warnMap[w.rowIndex]) warnMap[w.rowIndex] = []; warnMap[w.rowIndex].push(w.message); });
+
+    var html = '<div class="chips">' +
+      '<span class="chip ok">成功 ' + res.summary.success + ' 行</span>' +
+      '<span class="chip bad">跳过 ' + res.summary.skipped + ' 行</span>' +
+      '<span class="chip warn">提示 ' + res.summary.warned + ' 条</span>' +
+      '<span class="chip info">合计 ' + res.summary.total + ' 行</span>' +
+      '</div>';
+
+    /* 合并原始行渲染：跳过行红色、提示行黄色 */
+    var tableRows = "";
+    parsed.rows.forEach(function (row, i) {
+      var lineNo = i + 1;
+      var cls = "", note = "";
+      if (skippedMap[lineNo]) {
+        cls = "skip";
+        note = '<span class="reason">' + esc(skippedMap[lineNo].reasons.join("；")) + "</span>";
+      } else if (warnMap[lineNo]) {
+        cls = "warn";
+        note = '<span class="warn-text">' + esc(warnMap[lineNo].join("；")) + "</span>";
+      }
+      tableRows += '<tr class="' + cls + '"><td>' + lineNo + "</td>" +
+        row.map(function (c) { return "<td>" + esc(c.trim()) + "</td>"; }).join("") +
+        "<td>" + (note || '<span class="badge b-ok">通过</span>') + "</td></tr>";
+    });
+
+    html += '<div class="tbl-wrap"><table><thead><tr><th>行号</th>' +
+      parsed.header.map(function (h) { return "<th>" + esc(h) + "</th>"; }).join("") +
+      "<th>校验结论</th></tr></thead><tbody>" + tableRows + "</tbody></table></div>";
+
+    if (res.skipped.length) {
+      html += '<ul class="issues"><li><b>跳过明细：</b>' + res.skipped.map(function (s) {
+        return "第 " + s.rowIndex + " 行（" + esc(s.name || "无名") + "）：" + esc(s.reasons.join("；"));
+      }).join("；") + "</li></ul>";
+    }
+    $("a1Out").innerHTML = html;
+  }
+  $("a1Run").addEventListener("click", run);
+  $("a1Reset").addEventListener("click", function () { $("a1Input").value = SAMPLE; run(); });
+  run();
+})();
+
+/* ============ A2 ============ */
+(function () {
+  function dedupeDemo() {
+    var rounds = [
+      [{ id: 1, c: "老师，随机点名规则能再讲一下吗？" }, { id: 2, c: "第3章 RTM 和第9章测试怎么对应？" }, { id: 3, c: "随堂题什么时候发布？" }],
+      [{ id: 2, c: "第3章 RTM 和第9章测试怎么对应？" }, { id: 3, c: "随堂题什么时候发布？" }, { id: 4, c: "这个选项 A 是不是正确答案？" }],
+      [{ id: 4, c: "这个选项 A 是不是正确答案？" }, { id: 5, c: "统计正确率可以导出吗？" }]
+    ];
+    var seen = new Set(), html = '<div class="chips">';
+    var totalRaw = 0, totalNew = 0;
+    rounds.forEach(function (msgs, i) {
+      totalRaw += msgs.length;
+      var fresh = core.dedupeMessages(msgs, seen, "id");
+      totalNew += fresh.length;
+      html += '<span class="chip info">第 ' + (i + 1) + " 轮：收到 " + msgs.length + " 条 → 新增 " + fresh.length + " 条（id: " +
+        fresh.map(function (m) { return m.id; }).join(",") + "）</span>";
+    });
+    html += "</div><p class=\"muted\">合计收到 " + totalRaw + " 条，去重后上屏 " + totalNew + " 条；已见 id 集合 = {" +
+      Array.from(seen).join(",") + "}，重复消息不会重复输出。</p>";
+    $("a2Out").innerHTML = html;
+  }
+  function failDemo() {
+    var count = 0, threshold = 3, stopped = false, log = [];
+    for (var i = 0; i < 3; i++) {
+      count++;
+      log.push("第 " + count + " 次请求失败（mock network error）");
+      if (count >= threshold) { stopped = true; break; }
+    }
+    var html = '<div class="chips">' +
+      '<span class="chip bad">连续失败 ' + count + ' 次</span>' +
+      '<span class="chip warn">已触发降级提示</span>' +
+      '<span class="chip ok">定时器已停止（' + (stopped ? "stopped" : "running") + '）</span>' +
+      '</div><ul class="issues">' + log.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") +
+      '<li><b>降级动作：</b>停止轮询并向界面提示「云端互动暂时不可用，请稍后重试」，避免 2 秒空转；成功一次后失败计数清零。</li></ul>';
+    $("a2Out").innerHTML = html;
+  }
+  $("a2Dedupe").addEventListener("click", dedupeDemo);
+  $("a2Fail").addEventListener("click", failDemo);
+  dedupeDemo();
+})();
+
+/* ============ A3 ============ */
+(function () {
+  /* 与 05-实施成果/classflow-cloud.js 中的 TEACHER_HASH 常量一致 */
+  var TARGET = "7f3662b5011ef1bd605cd5cc13a039e50e2fcba7837f7f741cec0a1c8e03f4ff";
+  var DEMO = "cf-edu-2026-058";
+  function run(pwd) {
+    var digest = core.sha256(pwd);
+    var ok = digest === TARGET;
+    var html = '<div class="chips">' +
+      '<span class="chip ' + (ok ? "ok" : "bad") + '">' + (ok ? "校验通过 · 允许进入教师端" : "校验失败 · 拒绝进入教师端") + "</span>" +
+      '<span class="chip info">比较方式：SHA-256 摘要比对</span></div>' +
+      '<div class="tbl-wrap"><table><tbody>' +
+      "<tr><th style=\"width:180px\">输入口令</th><td>" + esc(pwd || "（空）") + "</td></tr>" +
+      "<tr><th>计算摘要（前 24 位）</th><td><code>" + esc(digest.slice(0, 24)) + "…</code></td></tr>" +
+      "<tr><th>源码存储摘要（前 24 位）</th><td><code>" + esc(TARGET.slice(0, 24)) + "…</code></td></tr>" +
+      "<tr><th>比对结果</th><td>" + (ok ? '<span class="badge b-ok">一致</span>' : '<span class="badge b-bad">不一致</span>') + "</td></tr>" +
+      "</tbody></table></div>" +
+      '<p class="muted" style="margin-top:10px">校验函数只返回布尔值；演示口令不会写入任何存储，也不会输出到控制台。</p>';
+    $("a3Out").innerHTML = html;
+  }
+  $("a3Run").addEventListener("click", function () { run($("a3Input").value); });
+  $("a3Fill").addEventListener("click", function () { $("a3Input").value = DEMO; run(DEMO); });
+  $("a3Wrong").addEventListener("click", function () { $("a3Input").value = "wrong-password"; run("wrong-password"); });
+})();
+
+/* ============ A4 ============ */
+(function () {
+  var answers = [{ choice: 0 }, { choice: 0 }, { choice: 1 }, { choice: 2 }, { choice: 3 }];
+  var answerIndex = 0;
+  var stem = "需求分析阶段的核心产出是什么？";
+  var lastStats = null, isEmpty = false;
+
+  function render(isEmptyMode) {
+    isEmpty = isEmptyMode;
+    lastStats = core.computeStats(isEmptyMode ? [] : answers, answerIndex, 4);
+    var s = lastStats;
+    var html = "";
+    if (isEmpty) {
+      html += '<div class="empty-box"><b>暂无作答</b><br>当前还没有学生提交答案，显示空状态，不抛错、不显示 0% 误导统计。</div>';
+      html += '<div class="chips" style="margin-top:10px"><span class="chip info">total = 0</span><span class="chip info">empty = true</span><span class="chip info">correctRate = 0</span></div>';
+      $("a4Out").innerHTML = html;
+      return;
+    }
+    html += '<div class="chips">' +
+      '<span class="chip info">题目 #7 · ' + esc(stem) + "</span>" +
+      '<span class="chip ok">总作答 ' + s.total + " 份</span>" +
+      '<span class="chip ok">正确率 ' + s.correctRate + "%（正确答案 A）</span>" +
+      "</div>";
+    html += '<div class="stats-grid">';
+    ["A", "B", "C", "D"].forEach(function (k, i) {
+      var pct = s.percentages[i];
+      html += '<div class="bar-row' + (i === answerIndex ? " correct" : "") + '">' +
+        '<b>' + k + "</b>" +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<span class="val">' + s.counts[i] + " 人 · " + pct + "%" +
+        (i === answerIndex ? " ✓" : "") + "</span></div>";
+    });
+    html += "</div>";
+    html += '<p class="muted" style="margin-top:10px">导出 CSV 含 BOM 头，Excel 打开中文不乱码；字段：题目ID、题干、选项、作答人数、占比(%)、正确率、总作答数。</p>';
+    $("a4Out").innerHTML = html;
+  }
+  function downloadCsv() {
+    var stats = core.computeStats(answers, answerIndex, 4);
+    var csv = core.statsToCsv(stats, 7, stem);
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "answer-stats-q7.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  $("a4Run").addEventListener("click", function () { render(false); });
+  $("a4Empty").addEventListener("click", function () { render(true); });
+  $("a4Csv").addEventListener("click", downloadCsv);
+  render(false);
+})();
+
+/* ============ A5 ============ */
+(function () {
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function run() {
+    var now = new Date();
+    var day = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+    var stamp = String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate()) + "-" + pad(now.getHours()) + pad(now.getMinutes());
+    var payload = {
+      mode: "replace",
+      summary: { total: 5, success: 4, skipped: 1, warned: 1 },
+      students: [
+        { 序号: 1, 学号: "2026123456", 姓名: "张三", 专业: "信息资源管理", 状态: "正常", 备注: "" },
+        { 序号: 2, 学号: "2026123457", 姓名: "李四", 专业: "图书馆学", 状态: "请假", 备注: "病假" },
+        { 序号: 3, 学号: "2026123458", 姓名: "王五", 专业: "未填写", 状态: "正常", 备注: "" },
+        { 序号: 4, 学号: "2026123459", 姓名: "赵六", 专业: "档案学", 状态: "迟到", 备注: "地铁延误" }
+      ]
+    };
+    /* 递归脱敏（与 classflow-archive.js maskPayload 一致） */
+    function mask(obj) {
+      if (Array.isArray(obj)) return obj.map(mask);
+      if (obj && typeof obj === "object") {
+        var out = {};
+        Object.keys(obj).forEach(function (k) {
+          if (k === "学号" || k === "sid" || k === "studentId") out[k] = core.maskSid(obj[k]);
+          else out[k] = mask(obj[k]);
+        });
+        return out;
+      }
+      return obj;
+    }
+    var rec = {
+      schema_version: "1.0",
+      record_id: "roster-" + now.getTime() + "-demo01",
+      type: "roster",
+      actor: "赵奕佳",
+      timestamp: now.toISOString(),
+      payload: mask(payload)
+    };
+    var path = "data/classroom/" + day + "/roster-" + stamp + ".json";
+    var fileObj = {
+      schema_version: "1.0",
+      course: "信息系统分析与设计",
+      owner: "2503408058-赵奕佳",
+      privacy_rule: "学号脱敏（保留前4后4）；昵称按课堂自愿使用；不含 PAT / 云端密钥 / 完整学号",
+      date: day,
+      type: "roster",
+      records: [rec]
+    };
+    var json = JSON.stringify(fileObj, null, 2)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"(2026\*\*\*\*\d{4})"/g, '"<span class="hl">$1</span>"');
+    var html = '<div class="chips">' +
+      '<span class="chip ok">已脱敏：2026123456 → ' + core.maskSid("2026123456") + "</span>" +
+      '<span class="chip info">路径：' + esc(path) + "</span>" +
+      '<span class="chip warn">不含完整学号 / PAT / 密钥</span></div>' +
+      '<pre class="code">' + json + "</pre>" +
+      '<p class="muted" style="margin-top:10px">归档时机：课堂结束时由教师触发一次 flush（避免每分钟提交造成噪声）；冲突处理：按日期+类型分文件，同文件内以 record_id 去重，冲突时保留先到记录并记录 sync_error。</p>';
+    $("a5Out").innerHTML = html;
+  }
+  $("a5Run").addEventListener("click", run);
+  $("a5Clear").addEventListener("click", function () { $("a5Out").innerHTML = ""; });
+  run();
+})();
+
+/* ============ 测试结果分组 ============ */
+(function () {
+  var groups = [
+    { name: "语法检查（node --check）", items: [
+      ["B-classflow.js", "classflow.js 语法通过"],
+      ["B-classflow-cloud.js", "classflow-cloud.js 语法通过"],
+      ["B-classflow-core.js", "classflow-core.js 语法通过"],
+      ["B-classflow-archive.js", "classflow-archive.js 语法通过"]
+    ]},
+    { name: "A1 名单导入健壮性（5 项）", items: [
+      ["A1-01", "重复学号被跳过并给出行号"],
+      ["A1-02", "非法学号被跳过并给出行号"],
+      ["A1-03", "专业为空填「未填写」并产生提示"],
+      ["A1-04", "汇总为成功 N 行 / 跳过 M 行"],
+      ["A1-05", "追加模式与已有名单学号冲突被拦截"]
+    ]},
+    { name: "A2 云端互动可靠性（4 项）", items: [
+      ["A2-01", "按已见 id 集合去重，重复弹幕不重复输出"],
+      ["A2-02", "连续失败达阈值触发降级并停止定时器"],
+      ["A2-03", "成功一次后失败计数清零"],
+      ["A2-04", "stop 后定时器不再执行"]
+    ]},
+    { name: "A3 教师身份改进（4 项）", items: [
+      ["A3-01", "正确口令通过 SHA-256 校验"],
+      ["A3-02", "错误口令被拒绝"],
+      ["A3-03", "源码与运行结果均不含明文口令"],
+      ["A3-04", "checkTeacherCode 返回布尔且不输出凭据"]
+    ]},
+    { name: "A4 答题统计增强（5 项）", items: [
+      ["A4-01", "各选项人数与占比正确"],
+      ["A4-02", "正确率计算正确"],
+      ["A4-03", "空作答返回 empty 状态而非抛错"],
+      ["A4-04", "CSV 含 BOM、各选项与正确率行"],
+      ["A4-05", "fetchQuestions 补取 answer_index 字段"]
+    ]},
+    { name: "A5 过程化数据入仓（4 项）", items: [
+      ["A5-01", "学号自动脱敏（保留前4后4）"],
+      ["A5-02", "归档记录含 schema_version / actor / timestamp"],
+      ["A5-03", "flush 输出按日期/类型分组的仓库路径"],
+      ["A5-04", "未知归档类型被拒绝"]
+    ]},
+    { name: "回归测试 R（6 项）", items: [
+      ["R-01", "名单文本解析（CSV）可用"],
+      ["R-02", "名单文本解析（JSON）可用"],
+      ["R-03", "列映射猜测可用"],
+      ["R-04", "rosterJson 生成可用"],
+      ["R-05", "ClassFlow 导出接口向后兼容"],
+      ["R-06", "教师面板发布/撤回/隐藏接口仍存在"]
+    ]}
+  ];
+  var html = "";
+  groups.forEach(function (g) {
+    html += '<details class="test-group"><summary><span>' + esc(g.name) +
+      '</span><span class="g-count">' + g.items.length + " / " + g.items.length + " PASS</span></summary><ul>";
+    g.items.forEach(function (it) {
+      html += '<li><span class="tc">' + esc(it[0]) + "</span><span>" + esc(it[1]) + "</span></li>";
+    });
+    html += "</ul></details>";
+  });
+  $("testGrid").innerHTML = html;
+})();
+</script>
+</body>
+</html>
